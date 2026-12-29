@@ -1,0 +1,38 @@
+name: unpack
+on:
+  push:
+    paths:
+      - .github/workflows/unpack.yml
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack selected files and commit
+        run: |
+          set -eux
+          mkdir -p /tmp/pkg
+          unzip -q sharpe-adaptive.zip -d /tmp/pkg
+          find /tmp/pkg -type f | sort
+          ROOT=/tmp/pkg
+          if [ ! -d "$ROOT/strategy" ]; then
+            CANDIDATE=$(find /tmp/pkg -maxdepth 2 -type d -name strategy | head -n 1)
+            ROOT=$(dirname "$CANDIDATE")
+          fi
+          test -d "$ROOT/strategy"
+          test -f "$ROOT/docs/changes/reference-anchor-challenger-rebalance.md"
+          test -f "$ROOT/LICENSE"
+          test -f "$ROOT/DESK.json"
+          cp -a "$ROOT/strategy" ./strategy
+          mkdir -p docs/changes
+          cp "$ROOT/docs/changes/reference-anchor-challenger-rebalance.md" docs/changes/
+          cp "$ROOT/LICENSE" ./LICENSE
+          cp "$ROOT/DESK.json" ./DESK.json
+          rm sharpe-adaptive.zip .github/workflows/unpack.yml
+          git config user.name "okaycche-design"
+          git config user.email "okaycche-design@users.noreply.github.com"
+          git add -A
+          git commit -m "Add adaptive-depth-defer strategy"
+          git push

@@ -116,7 +116,12 @@ export function createJointBook() {
     const left = min(1, max(0.1, (WINDOW - elapsed) / WIND_DOWN));
     const hold = HOLD * cbrt((vol.n + 1) / WARMUP) * left * (stressed ? STRESS_HOLD : 1);
     return bestBook({
-      mu: view.mu.map((x, i) => x + REFERENCE * implied[i]),
+      // alpha-cost shrink, 25% mix: signal weak against its trading cost in an expensive pool is discounted
+      mu: view.mu.map((x, i) => {
+        const m = x + REFERENCE * implied[i];
+        const weak = 1 / (1 + Math.abs(m) / (costs[i] / hold));
+        return m * (1 - 0.25 * weak * (1 - 1 / Math.sqrt(1 + costs[i] / 0.01)));
+      }),
       v: view.idio.map((x) => aversion * x),
       // depth-defer: pool much thinner than its trailing median, charge trades as if far dearer and wait
       k: costs.map((c, i) => (c / hold) * (costHist[i].length >= 48 && c > 1.5 * medianCost(i) ? 2 : 1)),

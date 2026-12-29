@@ -1,0 +1,32 @@
+name: unpack-alpha
+on:
+  push:
+    paths:
+      - sharpe-alpha.zip
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack alpha variant
+        run: |
+          set -e
+          mkdir -p /tmp/unpack
+          unzip -o sharpe-alpha.zip -d /tmp/unpack
+          SRC=/tmp/unpack
+          if [ ! -d "$SRC/strategy" ]; then
+            INNER=$(find /tmp/unpack -mindepth 1 -maxdepth 1 -type d | head -n 1)
+            if [ -n "$INNER" ] && [ -d "$INNER/strategy" ]; then SRC="$INNER"; fi
+          fi
+          test -d "$SRC/strategy"
+          rm -rf "$SRC/.makefun" "$SRC/README.md" "$SRC/.git"
+          cp -a "$SRC"/. ./
+          rm -f sharpe-alpha.zip .github/workflows/unpack-alpha.yml
+          rmdir .github/workflows .github 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "alpha-cost variant"
+          git push
